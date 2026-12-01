@@ -43,30 +43,17 @@ android {
         testInstrumentationRunner = "com.shilapi.xcertplay.CarPlayMediaServiceLifecycleTest"
     }
 
-    signingConfigs {
-        create("release") {
-            storeFile = file(
-                providers.environmentVariable("ANDROID_KEYSTORE_PATH")
-                    .getOrElse(rootProject.file("keystore/librehu.jks").path),
-            )
-            storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").getOrElse("librehu")
-            keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").getOrElse("librehu")
-            keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").getOrElse("librehu")
-        }
-    }
+    // No signing key here: the CI signs the release APK with the LibreHU apps key 2026
+    // (tools/ci/sign_apps_key_2026.sh, APK Signature Scheme v3). Debug builds use the Android debug key.
 
     buildTypes {
         debug {
-            if (providers.environmentVariable("ANDROID_KEYSTORE_PATH").isPresent || rootProject.file("keystore/librehu.jks").exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
         release {
             // LibreHU: optimised by R8 (code and resources shrunk, without renaming: src/main/keepRules/librehu.keep).
             optimization {
                 enable = true
             }
-            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
