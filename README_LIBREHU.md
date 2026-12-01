@@ -26,8 +26,7 @@ bouton en bas a droite ou en glissant trois doigts vers le bas), puis « Save & 
   vehicule), actif par defaut (`shared/.../media/AndroidMediaSink.kt`, `common/.../librehu/LibreHuVehicle.kt`).
 - **Paquet `org.librehu.carplay`** (mobile et automotive) : s'installe a cote de xcertplay. L'identifiant de
   protocole iAP2 (`com.shilapi.xcertplay`) ne change pas.
-- **Signe avec la cle LibreHU** (`keystore/librehu.jks`, ou `ANDROID_KEYSTORE_PATH` et les autres variables de
-  xcertplay).
+- **Signe avec la cle des applis LibreHU 2026** par la CI (`tools/ci/sign_apps_key_2026.sh`).
 - **Nom et icone** : affiche « CarPlay » sous l'icone. Icone originale (voiture Material, Apache-2.0, sur fond bleu)
   avec un glyphe blanc (`org.librehu.themed_icon`) que LibreHU Launcher colore avec l'accent du theme. Le logo CarPlay
   d'Apple n'est pas repris (voir « Marques »). Autre image sur son autoradio : appui long sur l'appli dans LibreHU
@@ -96,7 +95,7 @@ commentaire.
 | `shared/.../orchestration/CarPlayController.kt` | **iPhone rebranché** : à la fin d'une session filaire (iPhone débranché, CarPlay quitté sur le téléphone, échec de la mise en route), USBMUX, iAP2, lecture des infos et VPN/NCM sont fermés et le contrôleur repasse en attente d'iPhone (2 s, puis jusqu'à 30 s si les essais échouent) ; un iPhone rebranché pendant la fermeture relance tout de suite. Avant, le contrôleur restait en phase de contrôle et ignorait le nouvel appareil USB jusqu'au redémarrage de l'appli |
 | `common/src/main/res/values/strings.xml` | nom « CarPlay » sous l'icone |
 | `shared/src/main/res/drawable/librehu_launcher_*.xml`, `shared/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml` | icone originale et glyphe thémable |
-| `keystore/librehu.jks` | cle de signature commune des applis LibreHU |
+| `tools/ci/sign_apps_key_2026.sh` | signature par la CI avec la cle des applis LibreHU 2026 |
 | `.github/workflows/librehu.yml` (nouveau), `android.yml` (retire) | CI LibreHU (APK signe, `latest-master`, `release.txt`) a la place de celle d'amont |
 | `README.md`, `README_LIBREHU.md` | renvoi vers ce fichier ; ce fichier |
 
