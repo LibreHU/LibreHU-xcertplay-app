@@ -87,6 +87,7 @@ import com.shilapi.xcertplay.ui.components.RenderThreadLoop
 import com.shilapi.xcertplay.ui.components.StateGlyph
 import com.shilapi.xcertplay.ui.components.StatusPill
 import com.shilapi.xcertplay.ui.components.tabular
+import com.shilapi.xcertplay.ui.i18n.statusText
 import com.shilapi.xcertplay.ui.i18n.tr
 import com.shilapi.xcertplay.ui.i18n.trOr
 import com.shilapi.xcertplay.ui.theme.Lavender
@@ -201,10 +202,10 @@ private fun HeroCard(
         else -> tr("home.starting")
     }
     val subtitle = when {
-        timeline == null -> status
+        timeline == null -> statusText(status)
         failure != null -> failure.detail
         done -> tr("home.connected_detail")
-        else -> timeline.currentAwaiting()?.second?.text ?: status
+        else -> timeline.currentAwaiting()?.second?.text ?: statusText(status)
     }
 
     // No size animation: each animated frame re-measured the log list below the card.

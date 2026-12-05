@@ -461,8 +461,8 @@ class CarPlayHostActivity : ComponentActivity() {
     private val vehicleProfileImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lifecycleScope.launch {
             runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { VehicleProfileRepository(this@CarPlayHostActivity).import(uri) } }
-                .onSuccess { stopVehicleDiagnostics(); vehicleProfileJson=it; vehicleProfileSource=VehicleProfileRepository.IMPORTED; vehicleProfileMessage="Validated draft. Save & Reconnect applies it." }
-                .onFailure { vehicleProfileMessage="Import rejected; previous profile retained: ${it.message}" }
+                .onSuccess { stopVehicleDiagnostics(); vehicleProfileJson=it; vehicleProfileSource=VehicleProfileRepository.IMPORTED; vehicleProfileMessage=tr("settings.vehicle.profile.validated", "save" to tr("settings.save")) }
+                .onFailure { vehicleProfileMessage=tr("settings.vehicle.profile.rejected", "reason" to it.message.orEmpty()) }
         }
     }
     /**
@@ -491,10 +491,10 @@ class CarPlayHostActivity : ComponentActivity() {
             runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { VehicleProfileRepository(this@CarPlayHostActivity).importFile(file) } }
                 .onSuccess {
                     stopVehicleDiagnostics(); vehicleProfileJson=it; vehicleProfileSource=VehicleProfileRepository.IMPORTED
-                    vehicleProfileMessage="Loaded ${file.name}. Save & Reconnect applies it. (picker unavailable: $reason)"
+                    vehicleProfileMessage=tr("settings.vehicle.profile.loaded_file", "file" to file.name, "save" to tr("settings.save"), "reason" to reason)
                 }
                 .onFailure {
-                    vehicleProfileMessage="Picker unavailable ($reason). Push a profile to ${file.absolutePath}, then tap Import JSON again. ${it.message}"
+                    vehicleProfileMessage=tr("settings.vehicle.profile.no_picker", "reason" to reason, "path" to file.absolutePath, "import" to tr("settings.vehicle.profile.import"), "error" to it.message.orEmpty())
                 }
         }
     }
@@ -521,7 +521,7 @@ class CarPlayHostActivity : ComponentActivity() {
                 if(diagnosticVehicleProvider !== provider) return@launch
                 updateVehicleDataStatus()
             }
-            if(diagnosticVehicleProvider===provider) { stopVehicleDiagnostics(); vehicleProfileMessage="Diagnostic sampling finished (10 minutes). Stored values are no longer live." }
+            if(diagnosticVehicleProvider===provider) { stopVehicleDiagnostics(); vehicleProfileMessage=tr("settings.vehicle.diagnostics_finished") }
         }
     }
     private var currentGpsProvider: VehicleLocationProvider? = null
@@ -1387,11 +1387,11 @@ class CarPlayHostActivity : ComponentActivity() {
     }
 
     private fun localMfiDocumentLabel(value: String): String {
-        if (value.isEmpty()) return "Not selected"
+        if (value.isEmpty()) return tr("settings.mfi.document.none")
         val uri = try {
             Uri.parse(value)
         } catch (_: Exception) {
-            return "Selection unavailable"
+            return tr("settings.mfi.document.unavailable")
         }
         return try {
             contentResolver.query(
@@ -1404,9 +1404,9 @@ class CarPlayHostActivity : ComponentActivity() {
                 if (!cursor.moveToFirst()) return@use null
                 val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (column >= 0) cursor.getString(column) else null
-            } ?: uri.lastPathSegment ?: "Selected document"
+            } ?: uri.lastPathSegment ?: tr("settings.mfi.document.selected")
         } catch (_: Exception) {
-            uri.lastPathSegment ?: "Selected document"
+            uri.lastPathSegment ?: tr("settings.mfi.document.selected")
         }
     }
 
@@ -1417,7 +1417,7 @@ class CarPlayHostActivity : ComponentActivity() {
         Log.e(TAG, "Could not retain local MFi $label document permission", failure)
         Toast.makeText(
             this,
-            "Could not keep access to the selected $label",
+            tr("settings.mfi.document.keep_failed"),
             Toast.LENGTH_LONG,
         ).show()
         false
@@ -1452,10 +1452,10 @@ class CarPlayHostActivity : ComponentActivity() {
 
     private fun updateVehicleDataStatus() {
         val provider=diagnosticVehicleProvider ?: currentVehicleProvider
-        if(provider==null) { vehicleDataStatusText="Settings pauses CarPlay. Start a separate 10-minute read-only diagnostic session. No data is sent to the phone during this session.\n" + (lastVehicleDataDiagnostics ?: "No previous connection samples.");return }
+        if(provider==null) { vehicleDataStatusText=tr("settings.vehicle.diagnostics_idle") + "\n" + (lastVehicleDataDiagnostics ?: tr("settings.vehicle.diagnostics_no_samples"));return }
         vehicleDataStatusText=buildString {
-            append(if(diagnosticVehicleProvider!=null) "Independent diagnostic session (no phone output)" else "Connection snapshot")
-            append("\nSource: ").append(selectedVehicleDataEntry().displayName)
+            append(if(diagnosticVehicleProvider!=null) tr("settings.vehicle.diagnostics_session") else tr("settings.vehicle.diagnostics_snapshot"))
+            append("\n").append(tr("settings.vehicle.diagnostics_source", "name" to selectedVehicleDataEntry().displayName))
             append("\n").append(provider.diagnostics())
         }
     }
@@ -1554,10 +1554,10 @@ class CarPlayHostActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         } catch (error: ActivityNotFoundException) {
             appendLog("System Bluetooth settings are unavailable: ${error.message}")
-            Toast.makeText(this, "System Bluetooth settings are unavailable", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("toast.bluetooth_settings_unavailable"), Toast.LENGTH_LONG).show()
         } catch (error: SecurityException) {
             appendLog("Cannot open system Bluetooth settings: ${error.message}")
-            Toast.makeText(this, "Cannot open system Bluetooth settings", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("toast.bluetooth_settings_denied"), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1587,17 +1587,17 @@ class CarPlayHostActivity : ComponentActivity() {
     private fun validateMfiSettings(): Boolean {
         val error = when {
             mfiTarget == MfiTarget.I2C && mfiI2cPath.isBlank() ->
-                "I2C device path is required"
+                tr("settings.mfi.error.i2c_path_required")
             mfiTarget == MfiTarget.REMOTE && remoteMfiServer.isBlank() ->
-                "Remote server address is required"
+                tr("settings.mfi.error.server_required")
             mfiTarget == MfiTarget.REMOTE &&
                 !remoteMfiServer.trim().startsWith("http://") &&
                 !remoteMfiServer.trim().startsWith("https://") ->
-                "Remote server address must start with http:// or https://"
+                tr("settings.mfi.error.server_scheme")
             mfiTarget == MfiTarget.LOCAL_FILES && localMfiCertificateUri.isBlank() ->
-                "Select a local certificate"
+                tr("settings.mfi.error.certificate_required")
             mfiTarget == MfiTarget.LOCAL_FILES && localMfiPrivateKeyUri.isBlank() ->
-                "Select a local private key"
+                tr("settings.mfi.error.private_key_required")
             '\u0000' in mfiI2cPath -> "I2C device path contains U+0000"
             '\u0000' in remoteMfiServer -> "Remote server address contains U+0000"
             '\u0000' in remoteMfiToken -> "Remote token contains U+0000"
@@ -1613,21 +1613,21 @@ class CarPlayHostActivity : ComponentActivity() {
     private fun validateManualHotspotSettings(): Boolean {
         if (wirelessHotspotMode != WirelessHotspotMode.MANUAL) return true
         val error = when {
-            manualHotspotSsid.isBlank() -> "Hotspot SSID is required"
+            manualHotspotSsid.isBlank() -> tr("settings.hotspot.error.ssid_required")
             manualHotspotSsid.encodeToByteArray().size > 32 ->
-                "Hotspot SSID must be at most 32 UTF-8 bytes"
+                tr("settings.hotspot.error.ssid_too_long")
             '\u0000' in manualHotspotSsid -> "Hotspot SSID contains U+0000"
-            manualHotspotChannel !in 0..196 -> "Channel must be 0 or 1-196"
+            manualHotspotChannel !in 0..196 -> tr("settings.hotspot.error.channel_range")
             manualHotspotChannel != 0 &&
                 !isManualHotspotChannelCompatible(manualHotspotBand, manualHotspotChannel) ->
-                "Channel is not valid for the selected band"
+                tr("settings.hotspot.error.channel_band")
             '\u0000' in manualHotspotPassphrase -> "Hotspot password contains U+0000"
             manualHotspotSecurity == ManualHotspotSecurity.OPEN &&
                 manualHotspotPassphrase.isNotEmpty() ->
-                "Password must be empty when security is Open"
+                tr("settings.hotspot.error.password_open")
             manualHotspotSecurity != ManualHotspotSecurity.OPEN &&
                 manualHotspotPassphrase.length !in 8..63 ->
-                "WPA2/WPA3 password must be 8-63 characters"
+                tr("settings.hotspot.error.password_length")
             else -> null
         }
         manualHotspotError = error
@@ -3322,7 +3322,7 @@ class CarPlayHostActivity : ComponentActivity() {
                         DocumentRow(tr("settings.mfi.certificate"), localMfiCertificateUri) {
                             externalActivityInProgress = true
                             launchDocumentPicker(localMfiCertificatePicker, arrayOf("*/*")) {
-                                externalActivityInProgress = false; mfiError = "No document picker on this device: $it"
+                                externalActivityInProgress = false; mfiError = tr("settings.mfi.error.no_picker", "reason" to it)
                             }
                         }
                     }
@@ -3330,7 +3330,7 @@ class CarPlayHostActivity : ComponentActivity() {
                         DocumentRow(tr("settings.mfi.private_key"), localMfiPrivateKeyUri) {
                             externalActivityInProgress = true
                             launchDocumentPicker(localMfiPrivateKeyPicker, arrayOf("*/*")) {
-                                externalActivityInProgress = false; mfiError = "No document picker on this device: $it"
+                                externalActivityInProgress = false; mfiError = tr("settings.mfi.error.no_picker", "reason" to it)
                             }
                         }
                     }
@@ -3548,22 +3548,22 @@ class CarPlayHostActivity : ComponentActivity() {
                 } }
             }
             if (vehicleEntry is JsonProfileVehicleDataEntry) {
-            row { ListRow(headline = "Vehicle JSON profile", support = (profile?.name ?: "No profile") +
-                if (vehicleProfileSource == VehicleProfileRepository.IMPORTED) " · imported" else "") }
+            row { ListRow(headline = tr("settings.vehicle.profile"), support = (profile?.name ?: tr("settings.vehicle.profile.none")) +
+                if (vehicleProfileSource == VehicleProfileRepository.IMPORTED) " · " + tr("settings.vehicle.profile.imported") else "") }
             row { FlowButtons {
                 OutlinedButton(onClick = {
                     launchDocumentPicker(vehicleProfileImport,
                         arrayOf("application/json", "text/*", "application/octet-stream")) { reason ->
                         importVehicleProfileFromDisk(reason)
                     }
-                }) { Text("Import JSON") }
+                }) { Text(tr("settings.vehicle.profile.import")) }
                 bundledProfileNames.forEach { (fileName, label) ->
                     val select = {
                         stopVehicleDiagnostics()
                         VehicleProfileRepository(this@CarPlayHostActivity).bundled(fileName)?.let {
                             vehicleProfileJson = it
                             vehicleProfileSource = VehicleProfileRepository.BUNDLED_PREFIX + fileName
-                            vehicleProfileMessage = "$label draft selected. Save & Reconnect applies it."
+                            vehicleProfileMessage = tr("settings.vehicle.profile.draft_selected", "name" to label, "save" to tr("settings.save"))
                         }
                         Unit
                     }
@@ -3615,7 +3615,7 @@ class CarPlayHostActivity : ComponentActivity() {
                     FilledTonalButton(onClick = { startVehicleDiagnostics() }) {
                         LvIcon(R.drawable.ic_ms_refresh, size = 18.dp)
                         Spacer(Modifier.width(Space.s2))
-                        Text("Start live diagnostics (10 min)", style = MaterialTheme.typography.labelLarge)
+                        Text(tr("settings.vehicle.diagnostics_start"), style = MaterialTheme.typography.labelLarge)
                     }
                     if (canRequestVehicleSpeedPermission()) {
                         OutlinedButton(onClick = { requestVehicleSpeedPermission() }) {

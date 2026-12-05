@@ -112,7 +112,8 @@ object I18n {
     }
 
     private fun candidateTags(locale: Locale): List<String> = buildList {
-        val language = locale.language.lowercase(Locale.ROOT)
+        // LibreHU: Indonesian is "in" on Android (legacy code) but "id" elsewhere; the table is in.json, like values-in.
+        val language = locale.language.lowercase(Locale.ROOT).let { if (it == "id") "in" else it }
         if (language.isEmpty()) return@buildList
         add(language)
         val script = locale.script
