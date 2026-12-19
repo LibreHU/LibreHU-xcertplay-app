@@ -1,6 +1,6 @@
 <resources>
     <!-- LibreHU: name under the icon (the app is the head unit's CarPlay receiver). -->
-    <string name="app_name" translatable="false">CarPlay</string>
+    <string name="app_name" translatable="false">CarPlay Beta</string>
     <string name="bridge_cp_picture">CarPlay · Picture</string>
     <string name="bridge_cp_scale">Picture scale</string>
     <string name="bridge_cp_fps">Frame rate</string>
